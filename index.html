@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentOS — Multi-Agent Simulation Terminal</title>
+<style>
+:root{--bg:#07090c;--panel:#0d1117;--panel2:#10151c;--line:#1e2631;--txt:#c9d1d9;--dim:#6b7785;--mute:#3b4552;--acc:#d97757;--grn:#3fb950;--ylw:#d29922;--red:#f85149;--blu:#58a6ff;--pur:#bc8cff;--cyn:#39c5cf}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font:12.5px/1.45 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#top{height:30px;display:flex;align-items:center;gap:16px;padding:0 12px;background:#0a0d12;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--dim);user-select:none}
+#top b{color:var(--acc);letter-spacing:.5px}
+#top .m{display:flex;gap:6px;align-items:center}
+#top .bar{width:50px;height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+#top .bar i{display:block;height:100%;background:var(--grn);transition:width .6s}
+#top .sp{flex:1}
+#main{position:absolute;top:30px;bottom:28px;left:0;right:0;display:flex}
+#side{width:270px;min-width:200px;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;resize:horizontal;overflow:hidden}
+.sec{border-bottom:1px solid var(--line);padding:10px}
+.sec h3{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px;font-weight:600;display:flex;justify-content:space-between}
+select,input,button{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:5px 7px;outline:none}
+select:focus,input:focus{border-color:var(--acc)}
+button{cursor:pointer}button:hover{border-color:var(--acc);color:#fff}
+button.pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}button.pri:hover{filter:brightness(1.1);color:#000}
+.row{display:flex;gap:6px;margin-bottom:6px}.row>*{flex:1;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips button{flex:none;font-size:11px;padding:3px 7px}
+#agents{overflow:auto;max-height:30vh}
+.ag{display:flex;align-items:center;gap:7px;padding:4px 5px;border-radius:4px;cursor:pointer}
+.ag:hover{background:var(--panel2)}
+.dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--mute)}
+.dot.run{background:var(--grn);box-shadow:0 0 6px var(--grn);animation:pl 1.2s infinite}
+.dot.think{background:var(--ylw);box-shadow:0 0 6px var(--ylw);animation:pl .8s infinite}
+.dot.wait{background:var(--blu)}.dot.done{background:var(--mute)}.dot.err{background:var(--red)}
+@keyframes pl{50%{opacity:.4}}
+.ag .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag .s{font-size:10.5px;color:var(--dim)}
+#bus{flex:1;overflow:auto;padding:8px 10px;font-size:11px}
+#bus div{padding:3px 0;border-bottom:1px dashed #151b23;word-break:break-word}
+#bus .t{color:var(--mute)}
+#desk{flex:1;position:relative;overflow:hidden;background:radial-gradient(circle at 70% 20%,#0d131b,#07090c 60%)}
+#desk:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff05 1px,transparent 1px),linear-gradient(90deg,#ffffff05 1px,transparent 1px);background-size:32px 32px;pointer-events:none}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mute);gap:8px;pointer-events:none}
+#empty pre{color:var(--acc);opacity:.6;font-size:11px}
+.win{position:absolute;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:7px;box-shadow:0 10px 40px #000a;overflow:hidden;min-width:320px;min-height:180px}
+.win.focus{border-color:#34404f;box-shadow:0 14px 50px #000c,0 0 0 1px #d9775722}
+.win.max{left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0}
+.win.min{display:none}
+.tb{height:28px;display:flex;align-items:center;gap:8px;padding:0 8px;background:var(--panel2);border-bottom:1px solid var(--line);cursor:move;user-select:none;flex:none}
+.lights{display:flex;gap:6px}.lights i{width:11px;height:11px;border-radius:50%;cursor:pointer;display:block}
+.lights i:nth-child(1){background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.tb .ttl{flex:1;font-size:11.5px;color:var(--dim);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tb .ttl b{color:var(--txt)}
+.tb .st{font-size:10.5px;color:var(--dim)}
+.out{flex:1;overflow:auto;padding:8px 10px 4px;white-space:pre-wrap;word-break:break-word}
+.out::-webkit-scrollbar,#bus::-webkit-scrollbar,#agents::-webkit-scrollbar{width:7px}
+.out::-webkit-scrollbar-thumb,#bus::-webkit-scrollbar-thumb{background:#1f2833;border-radius:4px}
+.ln{min-height:1.45em}
+.ts{color:var(--mute);margin-right:6px;font-size:10.5px}
+.u{color:#fff}.u:before{content:"> ";color:var(--acc);font-weight:700}
+.dim{color:var(--dim)}.g{color:var(--grn)}.y{color:var(--ylw)}.r{color:var(--red)}.b{color:var(--blu)}.p{color:var(--pur)}.c{color:var(--cyn)}.a{color:var(--acc)}
+.tool{color:var(--txt)}.tool:before{content:"● ";color:var(--grn)}
+.tool.e:before{color:var(--ylw)}.tool.x:before{color:var(--red)}
+.res{color:var(--dim);padding-left:2ch}.res:before{content:"⎿  ";color:var(--mute)}
+.diff{padding-left:4ch}.add{background:#12261a;color:#7ee787}.del{background:#2a1416;color:#ffa198}
+.msg{border-left:2px solid var(--pur);padding-left:8px;margin:3px 0;color:#d2c2ff}
+.box{border:1px solid #2b3542;border-radius:5px;padding:6px 9px;margin:4px 0;color:var(--dim)}
+.box b{color:var(--acc)}
+.think{color:var(--acc)}
+.todo{padding-left:2ch}
+.cur:after{content:"▋";color:var(--acc);animation:bk 1s steps(1) infinite}
+@keyframes bk{50%{opacity:0}}
+.inp{display:flex;align-items:center;border-top:1px solid var(--line);padding:4px 8px;gap:6px;flex:none;background:#0b0f14}
+.inp span{color:var(--acc);font-weight:700}
+.inp input{flex:1;border:0;background:transparent;padding:3px 0}
+.foot{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute);padding:2px 10px 4px;flex:none}
+.rz{position:absolute;right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#3b4552 50%,#3b4552 60%,transparent 60%,transparent 70%,#3b4552 70%,#3b4552 80%,transparent 80%)}
+.rzr{position:absolute;right:0;top:28px;bottom:14px;width:5px;cursor:ew-resize}
+.rzb{position:absolute;left:0;right:14px;bottom:0;height:5px;cursor:ns-resize}
+#task{position:absolute;bottom:0;left:0;right:0;height:28px;display:flex;align-items:center;gap:4px;padding:0 6px;background:#0a0d12;border-top:1px solid var(--line);overflow-x:auto}
+#task .tab{display:flex;align-items:center;gap:6px;padding:2px 10px;border-radius:4px;font-size:11px;color:var(--dim);cursor:pointer;white-space:nowrap;border:1px solid transparent}
+#task .tab.on{background:var(--panel2);color:var(--txt);border-color:var(--line)}
+#task .tab:hover{color:#fff}
+#task .r{margin-left:auto;display:flex;gap:4px}#task .r button{padding:1px 8px;font-size:11px}
+</style>
+</head>
+<body>
+<div id="top">
+ <b>◆ AgentOS</b><span>v2.4.1</span>
+ <span class="m">CPU <span class="bar"><i id="cpu"></i></span></span>
+ <span class="m">MEM <span class="bar"><i id="mem"></i></span></span>
+ <span class="m">TOK/s <span id="tps" class="g">0</span></span>
+ <span class="m">agents <span id="nag" class="a">0</span></span>
+ <span class="m">tools <span id="ntool">0</span></span>
+ <span class="sp"></span>
+ <span class="dim">sandbox: simulated</span>
+ <span id="clock"></span>
+</div>
+<div id="main">
+ <div id="side">
+  <div class="sec">
+   <h3>Task Launcher</h3>
+   <div class="row"><input id="tname" placeholder="Describe a task…"></div>
+   <div class="row">
+    <select id="tproj"><option>payments-api</option><option>web-dashboard</option><option>ml-pipeline</option><option>auth-service</option><option>cli-tool</option></select>
+    <select id="tmode"><option value="team">Full team</option><option value="solo">Solo agent</option><option value="duo">Coder + Debugger</option></select>
+   </div>
+   <div class="row"><button class="pri" id="launch">▶ Launch simulation</button></div>
+   <div class="chips" id="presets"></div>
+  </div>
+  <div class="sec">
+   <h3>Spawn agent</h3>
+   <div class="chips" id="spawns"></div>
+  </div>
+  <div class="sec" style="padding-bottom:6px"><h3>Processes <span id="pc"></span></h3><div id="agents"></div></div>
+  <div class="sec" style="border:0;padding-bottom:4px"><h3>Message bus <span class="dim" style="text-transform:none">ipc://agents</span></h3></div>
+  <div id="bus"></div>
+ </div>
+ <div id="desk"><div id="empty"><pre>
+   ___                    __  ____  _____
+  / _ |___ ____ ___  ____/ /_/ __ \/ ___/
+ / __ / _ `/ -_) _ \/ __/ __/ /_/ /\__ \
+/_/ |_\_, /\__/_//_/\__/\__/\____/____/
+     /___/                              </pre><div>Launch a task or spawn an agent to begin</div></div></div>
+</div>
+<div id="task"><div class="r"><button id="tile">⊞ Tile</button><button id="casc">❐ Cascade</button><button id="killall">✕ Kill all</button></div></div>
+<script>
+const $=s=>document.querySelector(s),R=(a)=>a[Math.random()*a.length|0],rnd=(a,b)=>a+Math.random()*(b-a)|0,sleep=ms=>new Promise(r=>setTimeout(r,ms/SPEED));
+let SPEED=1,Z=10,PID=4100,toolCount=0,tokRate=0;
+const ROLES={
+ claude:{name:'claude',label:'Claude · orchestrator',c:'a',model:'opus'},
+ architect:{name:'architect',label:'Architect',c:'p',model:'opus'},
+ researcher:{name:'researcher',label:'Researcher',c:'c',model:'sonnet'},
+ coder:{name:'coder',label:'Coder',c:'g',model:'sonnet'},
+ debugger:{name:'debugger',label:'Debugger',c:'r',model:'sonnet'},
+ tester:{name:'tester',label:'QA Tester',c:'y',model:'haiku'},
+ reviewer:{name:'reviewer',label:'Reviewer',c:'b',model:'sonnet'}
+};
+const PRESETS=['Add rate limiting to the API','Fix flaky checkout test','Migrate DB to Postgres 17','Implement OAuth2 PKCE login','Optimize slow dashboard queries','Refactor payment retry logic'];
+const FILES={'payments-api':['src/routes/charge.ts','src/lib/retry.ts','src/db/client.ts','src/middleware/auth.ts','src/services/ledger.ts','tests/charge.test.ts','package.json'],
+'web-dashboard':['app/page.tsx','components/Chart.tsx','lib/queries.ts','hooks/useMetrics.ts','app/api/stats/route.ts','tests/chart.spec.ts','next.config.js'],
+'ml-pipeline':['pipeline/train.py','pipeline/features.py','pipeline/loader.py','configs/base.yaml','tests/test_features.py','requirements.txt','Makefile'],
+'auth-service':['internal/oauth/pkce.go','internal/session/store.go','cmd/server/main.go','internal/token/jwt.go','internal/oauth/pkce_test.go','go.mod','Dockerfile'],
+'cli-tool':['src/main.rs','src/commands/run.rs','src/config.rs','src/output.rs','tests/cli.rs','Cargo.toml','README.md']};
+const TEST={'payments-api':'npm test','web-dashboard':'pnpm vitest run','ml-pipeline':'pytest -q','auth-service':'go test ./...','cli-tool':'cargo test'};
+const agents=[];let focusA=null;
+
+/* ---------- system bar ---------- */
+setInterval(()=>{const live=agents.filter(a=>a.state!=='done'&&a.state!=='err').length;
+ $('#clock').textContent=new Date().toLocaleTimeString();
+ $('#cpu').style.width=Math.min(97,8+live*14+Math.random()*12)+'%';
+ $('#mem').style.width=Math.min(95,22+agents.length*6+Math.random()*4)+'%';
+ tokRate=tokRate*.7+(live?live*rnd(40,140):0)*.3;$('#tps').textContent=tokRate|0;
+ $('#nag').textContent=live;$('#ntool').textContent=toolCount;
+ agents.forEach(a=>a.tick&&a.tick());},500);
+
+function ts(){const d=new Date();return d.toTimeString().slice(0,8)}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function bus(from,to,text){const d=document.createElement('div');
+ d.innerHTML=`<span class="t">${ts()}</span> <span class="${ROLES[from.role].c}">${from.id}</span> → <span class="${to?ROLES[to.role].c:'dim'}">${to?to.id:'*'}</span> ${esc(text)}`;
+ $('#bus').prepend(d);while($('#bus').children.length>120)$('#bus').lastChild.remove();}
+
+/* ---------- Agent / window ---------- */
+class Agent{
+ constructor(role,opts={}){
+  this.role=role;this.r=ROLES[role];this.pid=PID++;this.id=role+'-'+(this.pid%1000);
+  this.proj=opts.proj||'payments-api';this.parent=opts.parent||null;this.state='idle';this.status='idle';
+  this.tokens=0;this.t0=Date.now();this.inbox=[];this.waiters=[];this.killed=false;
+  agents.push(this);this.build();this.renderList();
+  this.line(`<span class="${this.r.c}">✻</span> <b>Welcome to Agent Shell</b> <span class="dim">— ${this.r.label}</span>`);
+  this.line(`<span class="dim">  pid ${this.pid} · model ${this.r.model} · cwd ~/work/${this.proj}${this.parent?' · parent '+this.parent.id:''}</span>`);
+  this.line('');
+ }
+ build(){
+  const w=document.createElement('div');w.className='win';
+  const n=agents.length-1,dw=$('#desk').clientWidth,dh=$('#desk').clientHeight;
+  const W=Math.min(620,dw*.55),H=Math.min(400,dh*.6);
+  w.style.cssText=`left:${(30+n*34)%Math.max(60,dw-W)}px;top:${(20+n*28)%Math.max(60,dh-H)}px;width:${W}px;height:${H}px`;
+  w.innerHTML=`<div class="tb"><div class="lights"><i title="close"></i><i title="minimize"></i><i title="maximize"></i></div>
+   <div class="ttl"><b class="${this.r.c}">${this.id}</b> — ${this.r.label} · ~/work/${this.proj}</div><span class="dot"></span><span class="st">idle</span></div>
+   <div class="out"></div><div class="foot"><span class="fl"></span><span class="fr"></span></div>
+   <div class="inp"><span>❯</span><input placeholder="type a command (help)" spellcheck="false"></div>
+   <div class="rzr"></div><div class="rzb"></div><div class="rz"></div>`;
+  $('#desk').appendChild(w);this.w=w;this.out=w.querySelector('.out');
+  const [cl,mi,ma]=w.querySelectorAll('.lights i');
+  cl.onclick=e=>{e.stopPropagation();this.kill(true)};mi.onclick=e=>{e.stopPropagation();w.classList.add('min');this.renderList()};
+  ma.onclick=e=>{e.stopPropagation();w.classList.toggle('max')};
+  w.addEventListener('mousedown',()=>this.focus());
+  drag(w.querySelector('.tb'),w,'move');drag(w.querySelector('.rz'),w,'both');drag(w.querySelector('.rzr'),w,'x');drag(w.querySelector('.rzb'),w,'y');
+  w.querySelector('.tb').ondblclick=()=>w.classList.toggle('max');
+  const inp=w.querySelector('input');inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim()){this.cmd(inp.value.trim());inp.value=''}};
+  const tab=document.createElement('div');tab.className='tab';tab.innerHTML=`<span class="dot"></span>${this.id}`;
+  tab.onclick=()=>{if(focusA===this&&!w.classList.contains('min')){w.classList.add('min')}else{w.classList.remove('min');this.focus()}this.renderList()};
+  $('#task').insertBefore(tab,$('#task .r'));this.tab=tab;$('#empty').style.display='none';this.focus();
+ }
+ focus(){if(focusA===this&&this.w.style.zIndex==Z)return;focusA=this;this.w.style.zIndex=++Z;
+  document.querySelectorAll('.win').forEach(x=>x.classList.toggle('focus',x===this.w));
+  document.querySelectorAll('#task .tab').forEach(x=>x.classList.toggle('on',x===this.tab));}
+ set(state,status){this.state=state;this.status=status;
+  this.w.querySelector('.tb .dot').className='dot '+state;this.w.querySelector('.st').textContent=status;
+  this.tab.querySelector('.dot').className='dot '+state;this.renderList();}
+ tick(){const s=(Date.now()-this.t0)/1000|0;this.w.querySelector('.fl').textContent=`${this.status}`;
+  this.w.querySelector('.fr').textContent=`${(this.tokens/1000).toFixed(1)}k tokens · ${s/60|0}m${String(s%60).padStart(2,'0')}s · ctx ${Math.min(99,this.tokens/2000|0)}%`;}
+ renderList(){renderAgents()}
+ near(){return this.out.scrollHeight-this.out.scrollTop-this.out.clientHeight<60}
+ line(html,cls=''){if(this.killed)return null;const st=this.near();const d=document.createElement('div');d.className='ln '+cls;d.innerHTML=html;this.out.appendChild(d);
+  while(this.out.children.length>600)this.out.firstChild.remove();if(st)this.out.scrollTop=1e9;return d;}
+ async type(text,cls='u',speed=18){if(this.killed)return;const d=this.line('',cls+' cur');let i=0;
+  while(i<text.length&&!this.killed){i+=rnd(1,3);d.textContent=text.slice(0,i);this.out.scrollTop=1e9;await sleep(speed+Math.random()*30)}
+  d&&d.classList.remove('cur');}
+ async stream(lines,cls='',min=30,max=110){for(const l of lines){if(this.killed)return;this.line(l,cls);this.tokens+=rnd(20,90);await sleep(rnd(min,max))}}
+ async think(label,ms){if(this.killed)return;this.set('think',label.toLowerCase());
+  const fr='✻✳✶✷✸✹✺✹✸✷✶✳';const verbs=[label,'Pondering','Reasoning','Considering','Synthesizing','Weighing options'];
+  const d=this.line('','think');const t=Date.now();let i=0,v=label;
+  while(Date.now()-t<ms/SPEED&&!this.killed){if(i%14==13)v=R(verbs);this.tokens+=rnd(5,25);
+   d.innerHTML=`${fr[i%fr.length]} ${v}… <span class="dim">(${((Date.now()-t)/1000).toFixed(0)}s · ↓ ${(this.tokens/1000).toFixed(1)}k tokens · esc to interrupt)</span>`;i++;await sleep(90)}
+  if(d)d.innerHTML=`<span class="dim">✻ ${label} for ${((Date.now()-t)/1000).toFixed(1)}s</span>`;this.set('run','working');}
+ async tool(name,arg,result,kind=''){if(this.killed)return;toolCount++;this.set('run',name.toLowerCase()+'…');
+  const d=this.line(`<b>${name}</b>(<span class="dim">${esc(arg)}</span>)`,'tool '+kind);
+  const r=this.line('<span class="dim">Running…</span>','res');await sleep(rnd(350,1400));
+  if(r)r.innerHTML=result;this.tokens+=rnd(200,1500);}
+ async bash(cmd,lines,ok=true){await this.tool('Bash',cmd,`<span class="dim">exit ${ok?0:1}</span>`,ok?'':'x');
+  await this.stream(lines.map(l=>'<span class="dim">    </span>'+l),'',40,160);}
+ async edit(file,dels,adds){await this.tool('Update',file,`Updated <b>${file}</b> with ${adds.length} additions and ${dels.length} removals`,'e');
+  const n=rnd(12,180);let k=0;for(const l of dels)this.line(`<span class="dim">${String(n+k++).padStart(4)} </span>- ${esc(l)}`,'diff del');
+  k=0;for(const l of adds){this.line(`<span class="dim">${String(n+k++).padStart(4)} </span>+ ${esc(l)}`,'diff add');await sleep(60)}}
+ async todos(items,done=0){this.line(`<b>Update Todos</b>`,'tool');items.forEach((t,i)=>this.line(`${i<done?'<span class="g">☒</span> <s class="dim">':'☐ '}${esc(t)}${i<done?'</s>':''}`,'todo'));await sleep(300)}
+ async send(to,text,kind='task'){if(this.killed||!to||to.killed)return;toolCount++;
+  this.line(`<b>SendMessage</b>(<span class="${to.r.c}">${to.id}</span>) <span class="dim">${kind}</span>`,'tool');
+  this.line(`<span class="dim">"${esc(text)}"</span>`,'res');bus(this,to,text);await sleep(rnd(250,600));
+  to.line(`<span class="p">⇠ message from</span> <span class="${this.r.c}">${this.id}</span> <span class="dim">[${kind}] ${ts()}</span><br>${esc(text)}`,'msg');
+  to.inbox.push({from:this,text,kind});to.waiters.splice(0).forEach(f=>f());}
+ async wait(label){this.set('wait',label);const d=this.line(`<span class="b">◌</span> <span class="dim">${label}…</span>`);
+  while(!this.inbox.length&&!this.killed)await new Promise(r=>{this.waiters.push(r);setTimeout(r,3000)});
+  if(d)d.innerHTML=`<span class="g">✓</span> <span class="dim">${label} — received</span>`;this.set('run','working');return this.inbox.shift();}
+ done(summary){if(this.killed)return;this.line('');this.line(`<span class="g">●</span> ${summary}`);
+  this.line(`<span class="dim">  ⎿ completed in ${((Date.now()-this.t0)/1000).toFixed(1)}s · ${(this.tokens/1000).toFixed(1)}k tokens</span>`);this.set('done','done');}
+ kill(remove){this.killed=true;this.waiters.splice(0).forEach(f=>f());
+  if(remove){this.w.remove();this.tab.remove();agents.splice(agents.indexOf(this),1);if(!agents.length)$('#empty').style.display='flex';}
+  else this.set('err','killed');renderAgents();}
+ async cmd(c){
+  this.line(esc(c),'u');const [h,...rest]=c.split(' ');const arg=rest.join(' ');
+  const map={
+   help:()=>this.stream(['<span class="a">Commands</span>','  <b>run</b> &lt;task&gt;     run a solo task in this agent','  <b>spawn</b> &lt;role&gt;   spawn sub-agent (claude|architect|researcher|coder|debugger|tester|reviewer)','  <b>msg</b> &lt;id&gt; &lt;txt&gt; send message to another agent','  <b>ps</b>              list agent processes','  <b>ls</b> · <b>cat</b> &lt;file&gt; · <b>git status</b> · <b>clear</b> · <b>kill</b> · <b>speed</b> &lt;0.5-4&gt;'],'',10,20),
+   clear:()=>{this.out.innerHTML=''},
+   ls:()=>this.stream(FILES[this.proj].map(f=>'<span class="b">'+f+'</span>'),'',10,30),
+   ps:()=>this.stream(['<span class="dim">  PID  AGENT            STATE    TOKENS</span>',...agents.map(a=>`  ${a.pid} ${a.id.padEnd(16)} ${a.state.padEnd(8)} ${(a.tokens/1000).toFixed(1)}k`)],'',10,30),
+   cat:()=>this.stream([`<span class="dim">// ${esc(arg||FILES[this.proj][0])}</span>`,...snippet(this.proj).map(esc)],'',15,40),
+   git:()=>this.stream(['On branch agent/'+this.id,'Changes not staged for commit:',...FILES[this.proj].slice(0,3).map(f=>'  <span class="r">modified:   '+f+'</span>')],'',20,50),
+   kill:()=>this.kill(false),
+   speed:()=>{SPEED=Math.max(.25,Math.min(4,parseFloat(arg)||1));this.line(`<span class="dim">simulation speed ×${SPEED}</span>`)},
+   spawn:()=>{const r=ROLES[arg]?arg:'coder';const a=new Agent(r,{proj:this.proj,parent:this});bus(this,a,'spawned');soloRun(a,'Assist '+this.id+' with current task')},
+   msg:()=>{const [id,...t]=rest;const to=agents.find(a=>a.id===id);if(!to)return this.line('<span class="r">no such agent: '+esc(id)+'</span>');this.send(to,t.join(' ')||'ping','note')},
+   run:()=>soloRun(this,arg||R(PRESETS),true),
+  };
+  if(map[h])return map[h]();
+  if(this.state==='idle'||this.state==='done')return soloRun(this,c,true);
+  this.line(`<span class="dim">queued: agent busy — message appended to context</span>`);
+ }
+}
+function snippet(p){return ({'payments-api':['export async function charge(req: ChargeReq) {','  const key = req.headers["idempotency-key"];','  return withRetry(() => ledger.post(req.body), { attempts: 3 });','}'],
+'web-dashboard':['export default function Page() {','  const { data } = useMetrics({ range: "7d" });','  return <Chart series={data} />;','}'],
+'ml-pipeline':['def build_features(df: pd.DataFrame) -> pd.DataFrame:','    df["ratio"] = df.a / df.b.clip(lower=1e-6)','    return df.dropna()'],
+'auth-service':['func VerifyPKCE(verifier, challenge string) bool {','    h := sha256.Sum256([]byte(verifier))','    return base64.RawURLEncoding.EncodeToString(h[:]) == challenge','}'],
+'cli-tool':['fn main() -> Result<()> {','    let cfg = Config::load()?;','    commands::run(cfg)','}']})[p]}
+
+/* ---------- drag / resize ---------- */
+function drag(h,w,mode){h.addEventListener('mousedown',e=>{if(e.target.tagName==='I'||e.button)return;e.preventDefault();
+ if(w.classList.contains('max')&&mode==='move')return;
+ const sx=e.clientX,sy=e.clientY,L=w.offsetLeft,T=w.offsetTop,W=w.offsetWidth,H=w.offsetHeight,D=$('#desk');
+ document.body.style.cursor=getComputedStyle(h).cursor;
+ const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;
+  if(mode==='move'){w.style.left=Math.max(-W+80,Math.min(D.clientWidth-80,L+dx))+'px';w.style.top=Math.max(0,Math.min(D.clientHeight-28,T+dy))+'px'}
+  if(mode==='both'||mode==='x')w.style.width=Math.max(320,W+dx)+'px';
+  if(mode==='both'||mode==='y')w.style.height=Math.max(180,H+dy)+'px';};
+ const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);document.body.style.cursor=''};
+ document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);})}
+function tile(){const vis=agents.filter(a=>!a.w.classList.contains('min'));if(!vis.length)return;const D=$('#desk'),n=vis.length;
+ const cols=Math.ceil(Math.sqrt(n*D.clientWidth/D.clientHeight/1.4)),rows=Math.ceil(n/cols),W=D.clientWidth/cols,H=D.clientHeight/rows;
+ vis.forEach((a,i)=>{a.w.classList.remove('max');Object.assign(a.w.style,{left:(i%cols)*W+3+'px',top:(i/cols|0)*H+3+'px',width:W-6+'px',height:H-6+'px'})})}
+function cascade(){agents.forEach((a,i)=>{a.w.classList.remove('max','min');Object.assign(a.w.style,{left:30+i*30+'px',top:20+i*26+'px',width:'620px',height:'400px'});a.focus()})}
+function renderAgents(){$('#agents').innerHTML='';$('#pc').textContent=agents.length;
+ const tree=(a,d)=>{const e=document.createElement('div');e.className='ag';
+  e.innerHTML=`<span class="dim">${d?'&nbsp;'.repeat(d*2)+'└':''}</span><span class="dot ${a.state}"></span><span class="n ${a.r.c}">${a.id}</span><span class="s">${a.status}</span>`;
+  e.onclick=()=>{a.w.classList.remove('min');a.focus()};$('#agents').appendChild(e);agents.filter(x=>x.parent===a).forEach(x=>tree(x,d+1))};
+ agents.filter(a=>!a.parent||!agents.includes(a.parent)).forEach(a=>tree(a,0));}
+
+/* ---------- Scenario scripts ---------- */
+const pick=(p,n)=>[...FILES[p]].sort(()=>Math.random()-.5).slice(0,n);
+async function soloRun(a,task,typed){
+ const p=a.proj,f=pick(p,4);a.t0=Date.now();
+ if(typed!==true)await a.type(task);
+ await a.think('Thinking',rnd(1500,3200));
+ a.line(`I'll work on: <b>${esc(task)}</b>. Let me look at the relevant code first.`);
+ await a.todos([`Explore ${f[0]}`,`Implement change`,`Run ${TEST[p]}`],0);
+ await a.tool('Glob',`**/*${f[0].split('.').pop()}`,`Found ${rnd(8,60)} files`);
+ await a.tool('Read',f[0],`Read <b>${rnd(40,400)}</b> lines`);
+ await a.tool('Grep',`"${R(['retry','TODO','timeout','cache','token','error'])}"`,`Found ${rnd(2,14)} matches in ${rnd(1,5)} files`);
+ await a.think('Analyzing',rnd(1200,2600));
+ await a.edit(f[1],[snippet(p)[1]],[snippet(p)[1].replace(/\s+$/,'')+'  // patched',`  ${R(['log.debug("ok")','metrics.inc("calls")','assert(input != null)'])}`]);
+ await a.bash(TEST[p],[`<span class="g">✓</span> ${rnd(20,90)} passed <span class="dim">(${(Math.random()*4+.5).toFixed(2)}s)</span>`]);
+ a.done(`Done. ${esc(task)} — changes applied to ${f[1]}, tests passing.`);
+}
+
+async function teamRun(task,proj,mode){
+ const lead=new Agent('claude',{proj});
+ await lead.type(task);await lead.think('Planning',rnd(2200,3800));
+ lead.line(`I'll coordinate a team for <b>${esc(task)}</b> in <span class="b">${proj}</span>. Breaking it down:`);
+ await lead.todos(['Research existing implementation & constraints','Design architecture / approach','Implement changes','Debug & verify with tests','Review and summarize'],0);
+ const f=pick(proj,5);
+ await lead.tool('Read','CLAUDE.md',`Read ${rnd(30,90)} lines`);
+ await lead.tool('Bash','git log --oneline -5',`<span class="dim">${['a1f3c2e','9bd04e1','77c2a90'].map(h=>h+' '+R(['fix: null check','feat: metrics','chore: deps','refactor: split module'])).join(' · ')}</span>`);
+ const team={};
+ const roles=mode==='duo'?['coder','debugger']:['researcher','architect','coder','debugger'];
+ lead.line(`<span class="dim">Spawning ${roles.length} sub-agents in parallel…</span>`);
+ for(const r of roles){await lead.tool('Task',`${r}: ${task.slice(0,40)}`,`<span class="g">spawned</span> pid ${PID} <span class="dim">(${ROLES[r].model})</span>`);
+  team[r]=new Agent(r,{proj,parent:lead});bus(lead,team[r],'spawn');lead.focus();await sleep(300)}
+ tile();
+ const run={
+  researcher:async a=>{await a.wait('awaiting assignment');await a.think('Researching',2500);
+   for(const x of f.slice(0,3))await a.tool('Read',x,`Read ${rnd(60,500)} lines`);
+   await a.tool('WebSearch',`"${task.split(' ').slice(0,3).join(' ')}" best practices 2026`,`Found ${rnd(6,10)} results`);
+   await a.tool('WebFetch','docs.example.dev/guide',`Received ${rnd(12,80)}KB (200 OK)`);
+   await a.think('Synthesizing findings',2200);
+   a.line('<div class="box"><b>Findings</b>\n• '+[`${f[0]} owns the core flow; ${f[1]} is the hot path`,`No existing ${R(['backoff','locking','cache invalidation','input validation'])} — risk of regressions`,`${rnd(2,5)} call sites need updating`].join('\n• ')+'</div>');
+   await a.send(team.architect||lead,`Research complete: core flow in ${f[0]}, hot path ${f[1]}, ${rnd(2,5)} call sites affected.`,'report');
+   a.done('Research delivered.')},
+  architect:async a=>{await a.wait('awaiting research');await a.think('Designing',3000);
+   a.line('<div class="box"><b>Proposed design</b>\n  ┌──────────┐   ┌──────────────┐   ┌─────────┐\n  │ handler  │──▶│ '+R(['RateLimiter ','RetryPolicy ','QueryCache  ','PKCEVerifier'])+' │──▶│ storage │\n  └──────────┘   └──────────────┘   └─────────┘\n  • isolate logic behind interface\n  • feature-flag rollout · O(1) per request</div>');
+   await a.tool('Write','docs/adr/0042-design.md',`Wrote ${rnd(40,90)} lines`);
+   await a.send(team.coder,`Implement per ADR-0042: new module + wire into ${f[1]}. Keep public API stable.`,'task');
+   await a.send(lead,'Design approved & handed to coder. ADR-0042 written.','report');a.done('Architecture spec delivered.')},
+  coder:async a=>{const m=await a.wait(mode==='duo'?'awaiting task':'awaiting design spec');await a.think('Implementing',2400);
+   await a.todos(['Create module','Wire into hot path','Add unit tests'],0);
+   await a.tool('Write',f[2],`Wrote ${rnd(60,160)} lines to <b>${f[2]}</b>`);
+   await a.edit(f[1],[snippet(proj)[1]],[snippet(proj)[1]+' // via new module',`  ${R(['limiter.check(ctx)','policy.apply(opts)','cache.wrap(query)'])};`]);
+   await a.tool('Write',f.find(x=>x.includes('test'))||'tests/new.test',`Wrote ${rnd(30,90)} lines`);
+   await a.bash(TEST[proj],[`<span class="r">✗</span> 1 failed, ${rnd(30,80)} passed`,`<span class="r">  AssertionError: expected 429, received 200</span>`,`<span class="dim">    at ${f[1]}:${rnd(20,200)}</span>`],false);
+   await a.send(team.debugger,`1 failing test after implementation in ${f[1]}. Can you investigate?`,'help');
+   const r=await a.wait('awaiting debugger');await a.think('Applying fix',1500);
+   await a.edit(f[1],['  if (count > limit) return next();'],['  if (count >= limit) return reject(429);']);
+   await a.bash(TEST[proj],[`<span class="g">✓</span> all ${rnd(40,90)} tests passed <span class="dim">(${(Math.random()*5+1).toFixed(2)}s)</span>`]);
+   await a.send(lead,`Implementation complete, all tests green. Files: ${f[1]}, ${f[2]}.`,'report');a.done('Implementation complete.')},
+  debugger:async a=>{const m=await a.wait('idle — watching for failures');await a.think('Debugging',2200);
+   await a.bash(`${TEST[proj]} --verbose 2>&1 | tail -20`,[`<span class="r">FAIL</span> ${f[1]}`,`<span class="dim">  ● boundary case: request #limit</span>`]);
+   await a.tool('Read',f[1],`Read ${rnd(80,300)} lines`);
+   await a.think('Tracing root cause',2600);
+   a.line(`Root cause: <span class="y">off-by-one</span> in boundary comparison — <span class="r">&gt;</span> should be <span class="g">&gt;=</span>.`);
+   await a.send(team.coder,'Off-by-one in boundary check: use >= and return 429. Suggested patch attached.','fix');
+   await a.send(lead,'Root cause found and sent to coder (off-by-one).','report');a.done('Bug diagnosed.')}
+ };
+ roles.forEach(r=>run[r](team[r]));
+ await sleep(500);
+ if(team.researcher)await lead.send(team.researcher,`Investigate how "${task}" fits the current codebase. Report constraints.`,'task');
+ else await lead.send(team.coder,`Implement: ${task}. Touch ${f[1]} and add tests.`,'task');
+ const need=roles.length;let got=0;
+ while(got<need&&!lead.killed){await lead.wait(`waiting on sub-agents (${got}/${need})`);got++;lead.line(`<span class="dim">  progress ${got}/${need}</span>`)}
+ if(lead.killed)return;
+ await lead.think('Reviewing',2500);
+ await lead.tool('Bash','git diff --stat',`<span class="dim">${rnd(3,6)} files changed, ${rnd(80,240)} insertions(+), ${rnd(5,40)} deletions(-)</span>`);
+ if(mode==='team'){const rv=new Agent('reviewer',{proj,parent:lead});tile();bus(lead,rv,'spawn');
+  await lead.send(rv,'Please review the diff for correctness and style.','task');
+  (async()=>{await rv.wait('awaiting review request');await rv.think('Reviewing diff',2500);
+   await rv.tool('Bash','git diff',`${rnd(100,300)} lines`);
+   rv.line('<div class="box"><b>Review</b>\n<span class="g">✓</span> logic correct  <span class="g">✓</span> tests cover boundary\n<span class="y">!</span> nit: add doc comment on public fn</div>');
+   await rv.send(lead,'LGTM with 1 nit (doc comment). Approved.','approve');rv.done('Review approved.')})();
+  await lead.wait('awaiting review');}
+ await lead.todos(['Research existing implementation & constraints','Design architecture / approach','Implement changes','Debug & verify with tests','Review and summarize'],5);
+ await lead.bash(`git commit -am "feat: ${task.toLowerCase().slice(0,40)}"`,[`<span class="dim">[agent/${lead.id} ${Math.random().toString(16).slice(2,9)}] feat: ${esc(task.toLowerCase())}</span>`]);
+ lead.done(`Task complete: <b>${esc(task)}</b>. ${need} agents collaborated; tests green, review approved.`);
+}
+
+/* ---------- UI wiring ---------- */
+PRESETS.forEach(p=>{const b=document.createElement('button');b.textContent=p;b.onclick=()=>{$('#tname').value=p;launch()};$('#presets').appendChild(b)});
+Object.keys(ROLES).forEach(r=>{const b=document.createElement('button');b.innerHTML=`<span class="${ROLES[r].c}">+</span> ${r}`;
+ b.onclick=()=>{const a=new Agent(r,{proj:$('#tproj').value});a.line('<span class="dim">Agent ready. Type a task or "help".</span>');a.w.querySelector('input').focus()};$('#spawns').appendChild(b)});
+function launch(){const t=$('#tname').value.trim()||R(PRESETS),p=$('#tproj').value,m=$('#tmode').value;$('#tname').value='';
+ if(m==='solo'){const a=new Agent(R(['claude','coder']),{proj:p});soloRun(a,t)}else teamRun(t,p,m)}
+$('#launch').onclick=launch;$('#tname').onkeydown=e=>{if(e.key==='Enter')launch()};
+$('#tile').onclick=tile;$('#casc').onclick=cascade;$('#killall').onclick=()=>[...agents].forEach(a=>a.kill(true));
+window.addEventListener('resize',()=>{});
+setTimeout(()=>teamRun('Add rate limiting to the API','payments-api','team'),400);
+</script>
+</body>
+</html>
